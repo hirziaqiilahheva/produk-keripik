@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keranjang — Dapur Desa</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .cart-item-img {
+      width: 160px !important;
+      height: 160px !important;
+      flex-shrink: 0;
+    }
+    .cart-item-img img {
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+      border-radius: 6px;
+    }
+    .cart-item-img .img-ph {
+      width: 100%; height: 100%;
+      display: flex; align-items: center;
+      justify-content: center; background: #f0f0f0;
+      color: #aaa; font-size: 11px; border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-topbar">
+    <a class="topbar-back" href="index.html">←</a>
+    <div class="topbar-title">Keranjang Belanja</div>
+    <div class="topbar-count" id="topCount"></div>
+  </div>
+
+  <div class="cart-page-wrap">
+    <div class="cart-layout" id="cartLayout"></div>
+  </div>
+
+  <script>
+    const WA_NUMBER = '6281234567890';
+
+    // Samakan path img dengan yang di index.html
+    const products = [
+      { id:1, name:"Kripik Singkong", category:"Umbi",  img:"foto/singkong.png",  price:"Rp 15.000", priceNum:15000 },
+      { id:2, name:"Kripik Pisang",   category:"Buah",  img:"foto/pisang.png",    price:"Rp 16.000", priceNum:16000 },
+      { id:3, name:"Kripik Talas",    category:"Umbi",  img:"foto/talas.png",     price:"Rp 17.000", priceNum:17000 },
+      { id:4, name:"Kripik Bayam",    category:"Sayur", img:"foto/bayam.png",     price:"Rp 16.000", priceNum:16000 },
+      { id:5, name:"Kripik Ubi Ungu", category:"Umbi",  img:"foto/ubi-ungu.png",  price:"Rp 18.000", priceNum:18000 },
+      { id:6, name:"Kripik Apel",     category:"Buah",  img:"foto/apel.png",      price:"Rp 22.000", priceNum:22000 },
+      { id:7, name:"Kripik Pare",     category:"Sayur", img:"foto/pare.png",      price:"Rp 15.000", priceNum:15000 },
+      { id:8, name:"Kripik Kentang",  category:"Umbi",  img:"foto/kentang.png",   price:"Rp 17.000", priceNum:17000 },
+      { id:9, name:"Kripik Salak",    category:"Buah",  img:"foto/salak.png",     price:"Rp 20.000", priceNum:20000 }
+    ];
+
+    function getCart() {
+      try { return JSON.parse(localStorage.getItem('dd_cart') || '{}'); } catch { return {}; }
+    }
+    function saveCart(c) { localStorage.setItem('dd_cart', JSON.stringify(c)); render(); }
+    function changeQty(id, d) {
+      const c = getCart(); c[id] = (c[id] || 0) + d;
+      if (c[id] <= 0) delete c[id]; saveCart(c);
+    }
+    function removeItem(id) { const c = getCart(); delete c[id]; saveCart(c); }
+    function clearCart() { saveCart({}); }
+    function fmt(n) { return 'Rp ' + n.toLocaleString('id-ID'); }
+
+    function cartTotal(c) {
+      return Object.entries(c).reduce((s, [id, q]) => {
+        const p = products.find(x => x.id === +id); return s + (p ? p.priceNum * q : 0);
+      }, 0);
+    }
+    function cartCount(c) { return Object.values(c).reduce((s, q) => s + q, 0); }
+
+    /* Render thumbnail foto — fallback kotak abu jika belum ada */
+    function thumbHTML(p) {
+      return `
+        <div class="cart-item-img" style="position:relative;overflow:hidden;width:160px;height:160px;flex-shrink:0">
+          <img src="${p.img}" alt="${p.name}"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="img-ph" style="display:none;position:absolute;inset:0">📦</div>
+        </div>`;
+    }
+
+    function render() {
+      const cart  = getCart();
+      const keys  = Object.keys(cart);
+      const total = cartTotal(cart);
+      const count = cartCount(cart);
+
+      document.getElementById('topCount').textContent = count > 0 ? `(${count} item)` : '';
+      const layout = document.getElementById('cartLayout');
+
+      if (keys.length === 0) {
+        layout.innerHTML = `
+          <div style="grid-column:1/-1">
+            <div class="cart-items-panel">
+              <div class="cart-empty">
+                <span class="cart-empty-icon">🛒</span>
+                <div class="cart-empty-title">Keranjangmu kosong</div>
+                <div class="cart-empty-sub">Yuk belanja kripik favoritmu!</div>
+                <a class="btn-go-shop" href="index.html">← Mulai Belanja</a>
+              </div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const itemsHTML = keys.map(id => {
+        const p = products.find(x => x.id === +id);
+        const q = cart[id];
+        if (!p) return '';
+        return `
+          <div class="cart-item">
+            ${thumbHTML(p)}
+            <div class="cart-item-info">
+              <div class="cart-item-cat">${p.category}</div>
+              <div class="cart-item-name">${p.name}</div>
+              <div class="cart-item-price-row">
+                <div class="cart-item-price">${p.price}</div>
+                <div class="cart-item-subtotal">= ${fmt(p.priceNum * q)}</div>
+              </div>
+            </div>
+            <div class="cart-item-controls">
+              <div class="cart-qty-box">
+                <button class="cqty-btn" onclick="changeQty(${p.id}, -1)">−</button>
+                <div class="cqty-num">${q}</div>
+                <button class="cqty-btn" onclick="changeQty(${p.id}, 1)">+</button>
+              </div>
+              <button class="cqty-del" onclick="removeItem(${p.id})" title="Hapus">🗑</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      const summaryHTML = keys.map(id => {
+        const p = products.find(x => x.id === +id);
+        const q = cart[id];
+        if (!p) return '';
+        return `
+          <div class="checkout-row">
+            <span class="label" style="display:flex;align-items:center;gap:8px">
+              <img src="${p.img}" alt="${p.name}"
+                   style="width:52px;height:52px;object-fit:cover;border-radius:4px;border:1px solid #eee;flex-shrink:0"
+                   onerror="this.style.display='none'">
+              ${p.name} ×${q}
+            </span>
+            <span class="val">${fmt(p.priceNum * q)}</span>
+          </div>`;
+      }).join('');
+
+      layout.innerHTML = `
+        <div>
+          <div class="cart-items-panel">
+            <div class="cart-panel-head">
+              <span class="cart-panel-head-icon">🏪</span>
+              Dapur Desa · ${count} item
+            </div>
+            ${itemsHTML}
+          </div>
+          <button class="btn-clear-all" onclick="clearCart()"
+                  style="margin-top:10px;width:100%;border-radius:4px">
+            🗑 Kosongkan Keranjang
+          </button>
+        </div>
+
+        <div>
+          <div class="checkout-panel">
+            <div class="checkout-head">📋 Ringkasan Pesanan</div>
+            <div class="checkout-body">${summaryHTML}</div>
+            <div class="checkout-total">
+              <span class="label">Total Pembayaran</span>
+              <span class="val">${fmt(total)}</span>
+            </div>
+
+            <div class="form-section">
+              <div class="form-title">Data Pemesan</div>
+              <div class="form-row">
+                <label>Nama Lengkap *</label>
+                <input type="text" id="fName" placeholder="Contoh: Budi Santoso">
+              </div>
+              <div class="form-row">
+                <label>Nomor WhatsApp *</label>
+                <input type="tel" id="fPhone" placeholder="08xxxxxxxxxx">
+              </div>
+              <div class="form-row">
+                <label>Pengiriman</label>
+                <select id="fShip">
+                  <option value="COD">COD (Bayar di Tempat)</option>
+                  <option value="Transfer">Transfer / QRIS</option>
+                  <option value="Ambil Sendiri">Ambil Sendiri</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Alamat</label>
+                <textarea id="fAddr" placeholder="Alamat lengkap pengiriman..."></textarea>
+              </div>
+              <div class="form-row">
+                <label>Catatan (opsional)</label>
+                <input type="text" id="fNote" placeholder="Catatan untuk penjual">
+              </div>
+            </div>
+
+            <button class="btn-checkout" onclick="orderWA()">
+              💬 Pesan via WhatsApp
+            </button>
+            <a href="index.html" class="btn-clear-all"
+               style="text-align:center;text-decoration:none;display:block">
+              ← Tambah Produk Lagi
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function orderWA() {
+      const cart = getCart();
+      const keys = Object.keys(cart);
+      if (!keys.length) return;
+
+      const name  = document.getElementById('fName').value.trim();
+      const phone = document.getElementById('fPhone').value.trim();
+      const ship  = document.getElementById('fShip').value;
+      const addr  = document.getElementById('fAddr').value.trim();
+      const note  = document.getElementById('fNote').value.trim();
+
+      if (!name)  { alert('Mohon isi nama lengkap.'); return; }
+      if (!phone) { alert('Mohon isi nomor WhatsApp.'); return; }
+
+      const lines = keys.map(id => {
+        const p = products.find(x => x.id === +id);
+        return `• ${p.name} ×${cart[id]} = ${fmt(p.priceNum * cart[id])}`;
+      }).join('\n');
+
+      const total = cartTotal(cart);
+      const count = cartCount(cart);
+
+      let msg  = `Halo Dapur Desa! 🌿\n\n`;
+      msg += `*PESANAN BARU*\n`;
+      msg += `━━━━━━━━━━━━━━━━━━\n`;
+      msg += `👤 Nama    : ${name}\n`;
+      msg += `📱 WhatsApp: ${phone}\n`;
+      msg += `🚚 Kirim   : ${ship}\n`;
+      if (addr) msg += `📍 Alamat  : ${addr}\n`;
+      msg += `━━━━━━━━━━━━━━━━━━\n`;
+      msg += `🛒 *Pesanan (${count} item):*\n${lines}\n`;
+      msg += `━━━━━━━━━━━━━━━━━━\n`;
+      msg += `💰 *TOTAL: ${fmt(total)}*\n`;
+      if (note) msg += `📝 Catatan: ${note}\n`;
+      msg += `━━━━━━━━━━━━━━━━━━\n`;
+      msg += `Mohon konfirmasi ketersediaan stok dan info pembayaran. Terima kasih! 😊`;
+
+      window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    render();
+  </script>
+</body>
+</html>

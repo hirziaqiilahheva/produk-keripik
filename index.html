@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dapur Desa — Kripik Nusantara</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .pcard-img img {
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+    }
+    .pmodal-img img {
+      width: 100%; height: 100%;
+      object-fit: contain; display: block;
+      padding: 16px; background: #f5f5f5;
+    }
+    .img-ph {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: #f0f0f0; color: #aaa;
+      font-size: 12px; gap: 6px;
+    }
+    .img-ph span { font-size: 30px; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="navbar-top">
+      <a href="index.html" class="nav-logo">
+        🍳 Dapur Desa
+        <span>Village Kitchen</span>
+      </a>
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Cari kripik favoritmu..." oninput="doSearch()">
+        <button class="search-btn">🔍</button>
+      </div>
+      <a class="nav-cart-btn" href="keranjang.html" title="Keranjang">
+        🛒
+        <span class="nav-badge" id="cartBadge">0</span>
+      </a>
+    </div>
+    <div class="navbar-cats">
+      <div class="navbar-cats-inner" id="catBar"></div>
+    </div>
+  </nav>
+
+  <div class="main-wrap">
+    <div class="banner">
+      <div class="banner-text">
+        <div class="banner-tag">🔥 Promo Hari Ini</div>
+        <div class="banner-title">Kripik Homemade<br>Gratis Ongkir!</div>
+        <div class="banner-sub">Pesan sekarang, bayar via WA</div>
+      </div>
+      <div class="banner-emoji">🥔</div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">🛍 Semua Produk</div>
+      <div class="section-count" id="prodCount"></div>
+    </div>
+
+    <div class="product-grid" id="productGrid"></div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-logo">🍳 Dapur Desa</div>
+    <div class="footer-sub">Village Kitchen · Malang, Jawa Timur · Since 2024</div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="pmodal" id="modalBox">
+      <button class="pmodal-close" id="modalClose">✕</button>
+      <div id="modalInner"></div>
+    </div>
+  </div>
+
+  <script>
+    const WA_NUMBER = '6281234567890';
+
+    // ================================================================
+    // DATA PRODUK — ubah nilai img sesuai nama file foto kamu
+    // Taruh semua foto di folder "foto/" satu tempat dengan index.html
+    // Format: img:"foto/nama-file.jpg"
+    // ================================================================
+    const products = [
+      { id:1, name:"Kripik Singkong", category:"Umbi",
+        img:"foto/singkong.png",
+        desc:"Singkong segar iris tipis, gurih renyah tanpa MSG.",
+        longDesc:"Dibuat dari singkong segar pilihan yang diiris tipis dan digoreng renyah sempurna. Proses higienis, tanpa MSG, cocok untuk camilan keluarga setiap hari.",
+        price:"Rp 15.000", priceNum:15000, rating:4.8, sold:234, tags:["Tanpa MSG","200g","Homemade"], badge:"terlaris" },
+      { id:2, name:"Kripik Pisang", category:"Buah",
+        img:"foto/pisang.png",
+        desc:"Pisang kepok renyah manis legit, digoreng keemasan.",
+        longDesc:"Pisang kepok pilihan diiris tipis lalu digoreng hingga keemasan sempurna. Rasa manis legit alami pisang tetap terjaga.",
+        price:"Rp 16.000", priceNum:16000, rating:4.7, sold:189, tags:["Pisang Kepok","180g"], badge:null },
+      { id:3, name:"Kripik Talas", category:"Umbi",
+        img:"foto/talas.png",
+        desc:"Talas bogor digoreng crispy, gurih dan ringan.",
+        longDesc:"Keripik talas dari umbi talas bogor segar yang diproses dengan cermat. Tekstur ringan, rasa gurih khas talas yang unik.",
+        price:"Rp 17.000", priceNum:17000, rating:4.6, sold:97, tags:["Talas Bogor","150g"], badge:"baru" },
+      { id:4, name:"Kripik Bayam", category:"Sayur",
+        img:"foto/bayam.png",
+        desc:"Daun bayam crispy, sehat dan kaya serat.",
+        longDesc:"Bayam segar diseleksi satu per satu, dicelup adonan tepung berbumbu tipis lalu digoreng hingga crispy. Kaya serat dan nutrisi.",
+        price:"Rp 16.000", priceNum:16000, rating:4.5, sold:112, tags:["Sayuran Segar","100g"], badge:"baru" },
+      { id:5, name:"Kripik Ubi Ungu", category:"Umbi",
+        img:"foto/ubi-ungu.png",
+        desc:"Ubi ungu manis, kaya antioksidan alami.",
+        longDesc:"Ubi ungu segar diiris tipis dan digoreng hingga renyah dengan warna ungu cantik alami. Kaya antosianin dan antioksidan.",
+        price:"Rp 18.000", priceNum:18000, rating:4.9, sold:301, tags:["Antioksidan","150g"], badge:"terlaris" },
+      { id:6, name:"Kripik Apel", category:"Buah",
+        img:"foto/apel.png",
+        desc:"Apel Malang renyah, asam segar khas.",
+        longDesc:"Apel Malang segar pilihan diiris tipis melingkar lalu diproses hingga renyah. Rasa asam manis segar apel tetap terasa.",
+        price:"Rp 22.000", priceNum:22000, rating:4.7, sold:78, tags:["Apel Malang","120g"], badge:"baru" },
+      { id:7, name:"Kripik Pare", category:"Sayur",
+        img:"foto/pare.png",
+        desc:"Pare crispy, pahit khas yang unik dan nagih!",
+        longDesc:"Pare segar diolah dengan teknik khusus untuk menyeimbangkan rasa pahit alaminya, lalu digoreng tipis crispy.",
+        price:"Rp 15.000", priceNum:15000, rating:4.4, sold:56, tags:["Herbal","100g"], badge:null },
+      { id:8, name:"Kripik Kentang", category:"Umbi",
+        img:"foto/kentang.png",
+        desc:"Kentang lokal iris tipis, gurih renyah klasik.",
+        longDesc:"Kentang lokal pilihan dikupas dan diiris tipis seragam, digoreng dalam minyak panas hingga keemasan renyah.",
+        price:"Rp 17.000", priceNum:17000, rating:4.6, sold:167, tags:["Kentang Lokal","150g"], badge:null },
+      { id:9, name:"Kripik Salak", category:"Buah",
+        img:"foto/salak.png",
+        desc:"Salak pondoh manis sepat, unik dan nagih.",
+        longDesc:"Salak pondoh segar pilihan dikupas dan diiris tipis lalu diproses renyah. Rasa manis bercampur sepat khas salak.",
+        price:"Rp 20.000", priceNum:20000, rating:4.8, sold:143, tags:["Salak Pondoh","120g"], badge:"baru" }
+    ];
+
+    /* ---- Cart ---- */
+    function getCart() {
+      try { return JSON.parse(localStorage.getItem('dd_cart') || '{}'); } catch { return {}; }
+    }
+    function saveCart(c) { localStorage.setItem('dd_cart', JSON.stringify(c)); updateBadge(); }
+    function addToCart(id, qty) {
+      const c = getCart(); c[id] = (c[id] || 0) + qty; saveCart(c);
+    }
+    function cartCount() {
+      return Object.values(getCart()).reduce((s, q) => s + q, 0);
+    }
+    function updateBadge() {
+      document.getElementById('cartBadge').textContent = cartCount();
+    }
+
+    /* ---- Helpers ---- */
+    function fmt(n) { return 'Rp ' + n.toLocaleString('id-ID'); }
+    function stars(r) {
+      const full = Math.floor(r);
+      return '★'.repeat(full) + (r % 1 >= 0.5 ? '½' : '') + '☆'.repeat(5 - Math.ceil(r));
+    }
+
+    /* ---- Filter & Search ---- */
+    const cats = ['Semua', ...new Set(products.map(p => p.category))];
+    let activecat = 'Semua';
+    let searchQ   = '';
+
+    function renderCats() {
+      document.getElementById('catBar').innerHTML = cats.map(c =>
+        `<button class="cat-btn ${c === activecat ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
+      ).join('');
+    }
+    function setCat(c) { activecat = c; renderCats(); renderGrid(); }
+    function doSearch() {
+      searchQ = document.getElementById('searchInput').value.toLowerCase();
+      renderGrid();
+    }
+
+    /* ---- Grid ---- */
+    function renderGrid() {
+      let list = products;
+      if (activecat !== 'Semua') list = list.filter(p => p.category === activecat);
+      if (searchQ) list = list.filter(p =>
+        p.name.toLowerCase().includes(searchQ) || p.desc.toLowerCase().includes(searchQ)
+      );
+
+      document.getElementById('prodCount').textContent = list.length + ' produk';
+
+      document.getElementById('productGrid').innerHTML = list.map((p, i) => `
+        <div class="pcard" style="animation-delay:${i*0.05}s" onclick="openModal(${p.id})">
+          <div class="pcard-img" style="position:relative;overflow:hidden">
+            <img src="${p.img}" alt="${p.name}"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+            <div class="img-ph" style="display:none;position:absolute;inset:0">
+              <span>📦</span>${p.name}
+            </div>
+            ${p.badge === 'terlaris' ? '<span class="pcard-badge badge-top" style="position:absolute;top:0;left:0;z-index:2">Terlaris</span>' : ''}
+            ${p.badge === 'baru'     ? '<span class="pcard-badge"           style="position:absolute;top:0;left:0;z-index:2">Baru</span>'     : ''}
+          </div>
+          <div class="pcard-body">
+            <div class="pcard-name">${p.name}</div>
+            <div class="pcard-price">${p.price}</div>
+            <div class="pcard-rating">
+              <span class="stars">${stars(p.rating)}</span>
+              <span class="rating-num">${p.rating}</span>
+            </div>
+            <div class="pcard-sold">Terjual ${p.sold}+</div>
+            <button class="pcard-add-btn" onclick="event.stopPropagation(); quickAdd(event, ${p.id})">
+              + Keranjang
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function quickAdd(event, id) {
+      const btn = event.currentTarget;
+      addToCart(id, 1);
+      btn.textContent = '✓ Ditambah';
+      btn.classList.add('added');
+      setTimeout(() => { btn.textContent = '+ Keranjang'; btn.classList.remove('added'); }, 1600);
+    }
+
+    /* ---- Modal ---- */
+    let modalQty = 1;
+    let modalId  = null;
+
+    function openModal(id) {
+      modalId = id; modalQty = 1;
+      const p = products.find(x => x.id === id);
+      document.getElementById('modalInner').innerHTML = `
+        <div class="pmodal-img" style="position:relative">
+          <img src="${p.img}" alt="${p.name}"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="img-ph" style="display:none;height:260px">
+            <span>📦</span>${p.name}
+          </div>
+        </div>
+        <div class="pmodal-body">
+          <div class="pmodal-cat">${p.category}</div>
+          <div class="pmodal-name">${p.name}</div>
+          <div class="pmodal-rating">
+            <span class="stars">${stars(p.rating)}</span>
+            <span class="rating-num">${p.rating} · Terjual ${p.sold}+</span>
+          </div>
+          <div class="pmodal-price" id="mPrice">${p.price}</div>
+          <div class="pmodal-tags">${p.tags.map(t => `<span class="ptag">${t}</span>`).join('')}</div>
+          <div class="pmodal-desc">${p.longDesc}</div>
+          <div class="pmodal-qty-row">
+            <span class="pmodal-qty-label">Jumlah</span>
+            <div class="qty-controls">
+              <button class="qty-ctrl-btn" onclick="changeQty(-1)">−</button>
+              <div class="qty-display" id="mQty">1</div>
+              <button class="qty-ctrl-btn" onclick="changeQty(1)">+</button>
+            </div>
+          </div>
+          <div class="pmodal-actions">
+            <button class="btn-add-cart" onclick="addFromModal()">🛒 + Keranjang</button>
+            <button class="btn-buy-now" onclick="buyNowWA()">💬 Beli Sekarang</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('overlay').classList.add('open');
+    }
+
+    function changeQty(d) {
+      modalQty = Math.max(1, modalQty + d);
+      document.getElementById('mQty').textContent = modalQty;
+      const p = products.find(x => x.id === modalId);
+      document.getElementById('mPrice').textContent = fmt(p.priceNum * modalQty);
+    }
+    function addFromModal() {
+      addToCart(modalId, modalQty);
+      document.getElementById('overlay').classList.remove('open');
+    }
+    function buyNowWA() {
+      const p = products.find(x => x.id === modalId);
+      const msg = `Halo Dapur Desa! 🌿\n\nSaya ingin memesan:\n• ${p.name} ×${modalQty} = ${fmt(p.priceNum * modalQty)}\n\nMohon konfirmasi stok dan pembayaran. Terima kasih!`;
+      window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    document.getElementById('modalClose').addEventListener('click', () => {
+      document.getElementById('overlay').classList.remove('open');
+    });
+    document.getElementById('overlay').addEventListener('click', e => {
+      if (e.target === document.getElementById('overlay'))
+        document.getElementById('overlay').classList.remove('open');
+    });
+
+    renderCats(); renderGrid(); updateBadge();
+  </script>
+</body>
+</html>
